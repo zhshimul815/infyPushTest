@@ -1,0 +1,9 @@
+node_modules/
+*.log
+.DS_Store
+
+# Real keys and subscriptions should never be committed
+*.pem
+vapid*.json
+subscription*.json
+.env
