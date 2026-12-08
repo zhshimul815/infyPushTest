@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>infyPushTest — test Web Push without a SaaS account</title>
+<meta name="description" content="A tiny free tool to subscribe a browser to Web Push, see the exact encrypted request, and get a copy-paste server snippet. No build step, no sign-up.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>infyPushTest</h1>
+    <p class="tagline">
+      Test Web Push notifications without creating a OneSignal or Firebase account.
+      Subscribe this browser, write a payload, and see the <em>exact</em> encrypted
+      request your server would send — plus a copy-paste snippet to actually send it.
+    </p>
+    <p class="serve-note">
+      Serve this folder over http(s) — service workers do not run from <code>file://</code>.<br>
+      Example: <code>python3 -m http.server 8080 --directory web</code>, then open
+      <code>http://localhost:8080</code>.
+    </p>
+  </header>
+
+  <!-- Step 1 ------------------------------------------------------- -->
+  <section id="step-keys">
+    <h2>1. VAPID keys</h2>
+    <p>
+      VAPID keys identify your server to the push service. Paste your own public key,
+      or generate a demo pair right here in the browser (WebCrypto — the private key
+      never leaves this page, and demo keys are for testing only).
+    </p>
+    <label>
+      VAPID public key (base64url)
+      <input id="vapid-public" type="text" spellcheck="false"
+             placeholder="B… (65-byte uncompressed P-256 point, base64url)">
+    </label>
+    <button id="btn-demo-keys" type="button">Generate demo keypair</button>
+    <p id="demo-key-note" class="note" hidden>
+      Demo pair generated. Public key filled in above; the private key is held in
+      memory only, and is included in the server snippet below so the demo works
+      end to end. For anything real, generate keys on your server and keep the
+      private key there.
+    </p>
+  </section>
+
+  <!-- Step 2 ------------------------------------------------------- -->
+  <section id="step-subscribe">
+    <h2>2. Subscribe this browser</h2>
+    <p>
+      This registers the service worker (<code>sw.js</code>), asks for notification
+      permission, and subscribes against the key above. The subscription belongs to
+      <em>your</em> keypair — a push encrypted for it can only be sent by whoever
+      holds the matching private key.
+    </p>
+    <button id="btn-subscribe" type="button">Subscribe this browser</button>
+    <p id="subscribe-status" class="note"></p>
+    <label>
+      Subscription JSON (yours appears here — or paste one from elsewhere)
+      <textarea id="subscription-json" rows="7" spellcheck="false"
+        placeholder='{"endpoint":"https://…","keys":{"p256dh":"…","auth":"…"}}'></textarea>
+    </label>
+  </section>
+
+  <!-- Step 3 ------------------------------------------------------- -->
+  <section id="step-compose">
+    <h2>3. Compose the payload</h2>
+    <label>Title <input id="f-title" type="text" value="Hello from infyPushTest"></label>
+    <label>Body <input id="f-body" type="text" value="It works — and no SaaS account was needed."></label>
+    <label>Icon URL <input id="f-icon" type="url" placeholder="https://example.com/icon.png (optional)"></label>
+    <label>Click URL <input id="f-url" type="url" placeholder="https://example.com/ (optional)"></label>
+    <label>
+      …or write raw JSON instead (overrides the fields above)
+      <textarea id="f-json" rows="3" spellcheck="false" placeholder='{"title":"Custom","body":"Any JSON your service worker understands"}'></textarea>
+    </label>
+  </section>
+
+  <!-- Step 4 ------------------------------------------------------- -->
+  <section id="step-request">
+    <h2>4. The exact request your server would send</h2>
+    <p>
+      A browser cannot POST to a push service itself (CORS), so this page does the
+      honest half of the job in front of you: it encrypts the payload for the
+      subscription above (RFC 8291, in your browser, via WebCrypto) and signs the
+      VAPID token. What you see is byte-for-byte the request — only the final POST
+      has to happen server-side.
+    </p>
+    <button id="btn-build" type="button">Build the encrypted request</button>
+    <p id="build-status" class="note"></p>
+    <div id="request-output" hidden>
+      <h3>Headers</h3>
+      <pre id="request-headers"></pre>
+      <h3>Body — encrypted, base64 (<span id="body-size"></span> bytes before encoding)</h3>
+      <pre id="request-body"></pre>
+    </div>
+  </section>
+
+  <!-- Step 5 ------------------------------------------------------- -->
+  <section id="step-send">
+    <h2>5. Actually send it</h2>
+    <p>
+      Paste this into a Node project (<code>npm install web-push</code>), fill in
+      nothing — it is generated from your inputs above — and run it. Or skip the
+      library entirely and use the zero-dependency CLI in this repo
+      (<code>cli/infypushtest.js</code>).
+    </p>
+    <pre id="server-snippet">// Subscribe and build a request first — the snippet is generated from your inputs.</pre>
+    <button id="btn-copy-snippet" type="button">Copy snippet</button>
+  </section>
+
+  <footer>
+    <p>
+      infyPushTest is free and open source (MIT). It cannot send a push from the
+      browser for you, store your subscriptions, or deliver to a phone with the
+      browser closed unless the subscription was made on that device — see the
+      README's “What it can't do” section.
+    </p>
+  </footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
